@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { updateCustomer } from "@/lib/actions/customers";
 import { useToast } from "@/components/ui/use-toast";
 import { CustomerPhones } from "@/components/customers/customer-phones";
+import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import type { ConfigOption } from "@prisma/client";
 import type { CustomerWithDetails } from "@/lib/types";
 
@@ -17,10 +18,12 @@ export function CustomerOverviewTab({
   customer,
   statuses,
   sources,
+  documentCategories,
 }: {
   customer: CustomerWithDetails;
   statuses: ConfigOption[];
   sources: ConfigOption[];
+  documentCategories: ConfigOption[];
 }) {
   const [pending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -104,6 +107,17 @@ export function CustomerOverviewTab({
 
         <div className="mt-6 border-t border-border pt-4">
           <CustomerPhones customerId={customer.id} phones={customer.phones} />
+        </div>
+
+        <div className="mt-6 border-t border-border pt-4">
+          <AttachmentsSection
+            ownerType="CUSTOMER"
+            ownerId={customer.id}
+            customerId={customer.id}
+            attachments={customer.attachments}
+            categories={documentCategories}
+            title="Szerződések és dokumentumok"
+          />
         </div>
       </CardContent>
     </Card>

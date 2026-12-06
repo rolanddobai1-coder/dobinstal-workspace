@@ -7,6 +7,7 @@ export type ProjectWithDetails = Prisma.ProjectGetPayload<{
     materialLists: { include: { items: { include: { product: true; unit: true } } } };
     siteVisits: { include: { type: true } };
     payments: { include: { method: true } };
+    attachments: { include: { category: true } };
   };
 }>;
 
@@ -22,12 +23,18 @@ export type CustomerWithDetails = Prisma.CustomerGetPayload<{
         materialLists: { include: { items: { include: { product: true; unit: true } } } };
         siteVisits: { include: { type: true } };
         payments: { include: { method: true } };
+        attachments: { include: { category: true } };
       };
     };
     tasks: { include: { priority: true; customer: true; project: true; subtasks: true } };
     notes: true;
     activities: true;
+    attachments: { include: { category: true } };
   };
+}>;
+
+export type AttachmentWithCategory = Prisma.AttachmentGetPayload<{
+  include: { category: true };
 }>;
 
 export type TaskWithRelations = Prisma.TaskGetPayload<{

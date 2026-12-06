@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# uploaded attachments (contracts, floor plans, photos...) — served through an
+# authenticated route, never public/, and not meant to live in git
+/uploads
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

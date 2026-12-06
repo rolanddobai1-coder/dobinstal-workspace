@@ -9,6 +9,7 @@ import { ProjectStatusSelect } from "@/components/projects/project-status-select
 import { MaterialListEditor } from "@/components/projects/material-list-editor";
 import { SiteVisitsSection } from "@/components/projects/site-visits-section";
 import { FinancialsSection } from "@/components/projects/financials-section";
+import { AttachmentsSection } from "@/components/attachments/attachments-section";
 import { createMaterialList } from "@/lib/actions/materials";
 import { computeProjectTotal } from "@/lib/pricing";
 import { formatMoney } from "@/lib/utils";
@@ -22,6 +23,7 @@ export function ProjectPanel({
   paymentMethods,
   units,
   defaultVatRate,
+  documentCategories,
 }: {
   project: ProjectWithDetails;
   projectStatuses: ConfigOption[];
@@ -29,6 +31,7 @@ export function ProjectPanel({
   paymentMethods: ConfigOption[];
   units: ConfigOption[];
   defaultVatRate: number;
+  documentCategories: ConfigOption[];
 }) {
   const [tab, setTab] = useState("materials");
   const [pending, startTransition] = useTransition();
@@ -68,6 +71,14 @@ export function ProjectPanel({
           <TabsTrigger value="materials">Anyaglista</TabsTrigger>
           <TabsTrigger value="visits">Helyszíni felmérés</TabsTrigger>
           <TabsTrigger value="finance">Pénzügyek</TabsTrigger>
+          <TabsTrigger value="documents" className="gap-1">
+            Dokumentumok
+            {project.attachments.length > 0 && (
+              <span className="rounded-full bg-surface px-1.5 py-0 text-[11px] text-muted-foreground">
+                {project.attachments.length}
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="materials">
@@ -99,6 +110,17 @@ export function ProjectPanel({
 
         <TabsContent value="finance">
           <FinancialsSection project={project} paymentMethods={paymentMethods} />
+        </TabsContent>
+
+        <TabsContent value="documents">
+          <AttachmentsSection
+            ownerType="PROJECT"
+            ownerId={project.id}
+            customerId={project.customerId}
+            attachments={project.attachments}
+            categories={documentCategories}
+            title="Tervrajzok és dokumentumok"
+          />
         </TabsContent>
       </Tabs>
     </div>

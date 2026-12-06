@@ -9,7 +9,19 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
   await verifySession();
   const { id } = await params;
 
-  const [customer, customerStatuses, projectStatuses, acquisitionSources, workCategories, siteVisitTypes, paymentMethods, units, taskPriorities, companySettings] =
+  const [
+    customer,
+    customerStatuses,
+    projectStatuses,
+    acquisitionSources,
+    workCategories,
+    siteVisitTypes,
+    paymentMethods,
+    units,
+    taskPriorities,
+    companySettings,
+    documentCategories,
+  ] =
     await Promise.all([
       prisma.customer.findUnique({
         where: { id },
@@ -29,6 +41,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
               },
               siteVisits: { include: { type: true }, orderBy: { scheduledAt: "asc" } },
               payments: { include: { method: true }, orderBy: { paidAt: "desc" } },
+              attachments: { include: { category: true }, orderBy: { createdAt: "desc" } },
             },
           },
           tasks: {
@@ -37,6 +50,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
           },
           notes: { where: { archivedAt: null }, orderBy: { updatedAt: "desc" } },
           activities: { orderBy: { createdAt: "desc" }, take: 100 },
+          attachments: { include: { category: true }, orderBy: { createdAt: "desc" } },
         },
       }),
       getOptions(ConfigOptionType.CUSTOMER_STATUS),
@@ -48,6 +62,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
       getOptions(ConfigOptionType.UNIT),
       getOptions(ConfigOptionType.TASK_PRIORITY),
       prisma.companySettings.findUnique({ where: { id: "singleton" } }),
+      getOptions(ConfigOptionType.DOCUMENT_CATEGORY),
     ]);
 
   if (!customer) notFound();
@@ -64,6 +79,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
       units={units}
       taskPriorities={taskPriorities}
       defaultVatRate={Number(companySettings?.defaultVatRate ?? 19)}
+      documentCategories={documentCategories}
     />
   );
 }

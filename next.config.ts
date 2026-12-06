@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
   // without this, Next.js rejects those requests and no client-side JS
   // (dialogs, dropdowns, any onClick) runs on those devices at all.
   allowedDevOrigins: ["192.168.100.199", "192.168.100.*"],
+  // Server Actions default to a tiny request-body limit; raised so uploading
+  // a scanned contract or a floor-plan photo doesn't get rejected.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "25mb",
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {

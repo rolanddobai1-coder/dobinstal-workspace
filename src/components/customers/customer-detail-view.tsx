@@ -26,6 +26,7 @@ export function CustomerDetailView({
   units,
   taskPriorities,
   defaultVatRate,
+  documentCategories,
 }: {
   customer: CustomerWithDetails;
   customerStatuses: ConfigOption[];
@@ -37,6 +38,7 @@ export function CustomerDetailView({
   units: ConfigOption[];
   taskPriorities: ConfigOption[];
   defaultVatRate: number;
+  documentCategories: ConfigOption[];
 }) {
   const searchParams = useSearchParams();
   const [tab, setTab] = useState(searchParams.get("project") ? "projects" : "overview");
@@ -119,7 +121,12 @@ export function CustomerDetailView({
         </TabsList>
 
         <TabsContent value="overview">
-          <CustomerOverviewTab customer={customer} statuses={customerStatuses} sources={acquisitionSources} />
+          <CustomerOverviewTab
+            customer={customer}
+            statuses={customerStatuses}
+            sources={acquisitionSources}
+            documentCategories={documentCategories}
+          />
           <div className="mt-6">
             <CustomerActivityTab customer={customer} />
           </div>
@@ -134,6 +141,7 @@ export function CustomerDetailView({
             paymentMethods={paymentMethods}
             units={units}
             defaultVatRate={defaultVatRate}
+            documentCategories={documentCategories}
           />
         </TabsContent>
 
