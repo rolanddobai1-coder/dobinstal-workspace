@@ -61,7 +61,10 @@ export function CustomerDetailView({
                 <a href={`tel:${customer.phone}`} className="flex items-center gap-1 text-brand">
                   <Phone className="size-3.5" /> {customer.phone}
                 </a>
-                <button onClick={() => copy(customer.phone!)} className="hover:text-foreground">
+                <button
+                  onClick={() => copy(customer.phone!)}
+                  className="touch-target flex items-center justify-center rounded-lg p-1.5 hover:bg-surface hover:text-foreground"
+                >
                   <Copy className="size-3.5" />
                 </button>
               </span>

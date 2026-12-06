@@ -14,7 +14,7 @@ export function Sidebar({ userName }: { userName: string }) {
   return (
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-surface/60">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <Image src="/brand/icon-192.png" alt="Dobinstal" width={36} height={36} className="rounded-xl" />
+        <Image src="/brand/icon-192.png" alt="Dobinstal" width={42} height={42} className="rounded-xl" />
         <div>
           <p className="text-sm font-semibold leading-tight">Dobinstal</p>
           <p className="text-xs text-muted-foreground leading-tight">WorkSpace</p>

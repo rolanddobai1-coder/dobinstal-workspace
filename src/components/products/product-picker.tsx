@@ -38,9 +38,9 @@ export function ProductPicker({ units }: { units: ConfigOption[] }) {
   }
 
   return (
-    <div ref={containerRef} className="relative flex flex-wrap items-center gap-2">
+    <div ref={containerRef} className="relative flex w-full flex-wrap items-center gap-2">
       <input type="hidden" name="productId" value={selected?.id ?? ""} />
-      <div className="relative">
+      <div className="relative w-full sm:w-auto">
         <Input
           placeholder="Termék neve (keresés vagy új)…"
           value={query}
@@ -51,10 +51,10 @@ export function ProductPicker({ units }: { units: ConfigOption[] }) {
             setShowResults(true);
           }}
           onFocus={() => setShowResults(true)}
-          className="h-9 w-56"
+          className="h-9 w-full sm:w-56"
         />
         {showResults && results.length > 0 && (
-          <div className="absolute left-0 top-full z-50 mt-1 w-72 overflow-hidden rounded-xl border border-border bg-background shadow-lg">
+          <div className="absolute left-0 top-full z-50 mt-1 w-72 max-w-[90vw] overflow-hidden rounded-xl border border-border bg-background shadow-lg">
             {results
               .filter((r) => r.name.toLowerCase().includes(query.toLowerCase()))
               .slice(0, 8)

@@ -46,12 +46,15 @@ export function MaterialListEditor({
 
   return (
     <div className="rounded-xl border border-border">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <button className="flex items-center gap-1.5 text-sm font-semibold" onClick={() => setOpen((o) => !o)}>
-          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          {list.name}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-border px-4 py-3">
+        <button
+          className="flex min-w-0 items-center gap-1.5 text-sm font-semibold"
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? <ChevronDown className="size-4 shrink-0" /> : <ChevronRight className="size-4 shrink-0" />}
+          <span className="truncate">{list.name}</span>
         </button>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>
             Nettó: <b className="text-foreground">{formatMoney(totals.net)}</b>
           </span>
@@ -61,14 +64,14 @@ export function MaterialListEditor({
           <button
             title="Másolás"
             onClick={() => startTransition(() => { duplicateMaterialList(list.id); })}
-            className="rounded-md p-1 hover:bg-surface"
+            className="touch-target flex items-center justify-center rounded-md p-1 hover:bg-surface"
           >
             <Copy className="size-3.5" />
           </button>
           <button
             title="Lista törlése"
             onClick={() => startTransition(() => deleteMaterialList(list.id, list.projectId))}
-            className="rounded-md p-1 hover:bg-danger-bg hover:text-danger"
+            className="touch-target flex items-center justify-center rounded-md p-1 hover:bg-danger-bg hover:text-danger"
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -77,8 +80,8 @@ export function MaterialListEditor({
 
       {open && (
         <div className="flex flex-col gap-2 p-3">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[700px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="pb-1.5 font-medium">Tétel</th>
@@ -98,6 +101,13 @@ export function MaterialListEditor({
               </tbody>
             </table>
           </div>
+
+          <div className="flex flex-col gap-2 sm:hidden">
+            {list.items.map((item) => (
+              <ItemCard key={item.id} item={item} units={units} pending={pending} startTransition={startTransition} />
+            ))}
+          </div>
+
           <NewItemRow materialListId={list.id} units={units} pending={pending} startTransition={startTransition} />
         </div>
       )}
@@ -211,13 +221,133 @@ function ItemRow({
           <button
             type="button"
             onClick={() => startTransition(() => deleteMaterialItem(item.id))}
-            className="rounded-md p-1 text-muted-foreground hover:bg-danger-bg hover:text-danger"
+            className="touch-target flex items-center justify-center rounded-md p-1 text-muted-foreground hover:bg-danger-bg hover:text-danger"
           >
             <Trash2 className="size-3.5" />
           </button>
         </td>
       </>
     </tr>
+  );
+}
+
+function ItemCard({
+  item,
+  units,
+  pending,
+  startTransition,
+}: {
+  item: MaterialListItemWithRelations;
+  units: ConfigOption[];
+  pending: boolean;
+  startTransition: (fn: () => void) => void;
+}) {
+  const { gross } = lineTotal(item);
+  const formRef = useRef<HTMLFormElement>(null);
+  const formId = `item-form-mobile-${item.id}`;
+
+  function submit() {
+    if (!formRef.current) return;
+    const formData = new FormData(formRef.current);
+    startTransition(() => updateMaterialItem(formData));
+  }
+
+  const fieldInput = "h-9";
+
+  return (
+    <div className={cn("flex flex-col gap-2 rounded-lg border border-border/70 p-2.5", pending && "opacity-70")}>
+      <form ref={formRef} id={formId} className="hidden">
+        <input type="hidden" name="id" value={item.id} />
+        <input type="hidden" name="materialListId" value={item.materialListId} />
+      </form>
+
+      <div className="flex items-start justify-between gap-2">
+        <Input
+          name="customName"
+          form={formId}
+          defaultValue={item.customName ?? item.product?.name ?? ""}
+          className={cn(fieldInput, "flex-1")}
+          onBlur={submit}
+        />
+        <button
+          type="button"
+          onClick={() => startTransition(() => deleteMaterialItem(item.id))}
+          className="touch-target flex shrink-0 items-center justify-center rounded-md p-1 text-muted-foreground hover:bg-danger-bg hover:text-danger"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          Menny.
+          <Input
+            name="quantity"
+            form={formId}
+            type="number"
+            step="any"
+            defaultValue={Number(item.quantity)}
+            className={fieldInput}
+            onBlur={submit}
+          />
+        </label>
+        <label className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          Egys.
+          <Select name="unitId" form={formId} defaultValue={item.unitId ?? undefined} onValueChange={submit}>
+            <SelectTrigger className={cn(fieldInput, "w-full")}>
+              <SelectValue placeholder="egys." />
+            </SelectTrigger>
+            <SelectContent>
+              {units.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+        <label className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          Eladási ár
+          <Input
+            name="sellingPrice"
+            form={formId}
+            type="number"
+            step="any"
+            defaultValue={Number(item.sellingPrice)}
+            className={fieldInput}
+            onBlur={submit}
+          />
+        </label>
+        <label className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          Kedv. %
+          <Input
+            name="discountPct"
+            form={formId}
+            type="number"
+            step="any"
+            defaultValue={Number(item.discountPct)}
+            className={fieldInput}
+            onBlur={submit}
+          />
+        </label>
+        <label className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          ÁFA %
+          <Input
+            name="vatRate"
+            form={formId}
+            type="number"
+            step="any"
+            defaultValue={Number(item.vatRate)}
+            className={fieldInput}
+            onBlur={submit}
+          />
+        </label>
+        <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          Összeg
+          <div className="flex h-9 items-center font-medium text-foreground">{formatMoney(gross)}</div>
+        </div>
+      </div>
+    </div>
   );
 }
 

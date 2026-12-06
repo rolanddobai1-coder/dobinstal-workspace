@@ -96,6 +96,22 @@ body {
   padding-top: env(safe-area-inset-top);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Comfortable minimum touch target on touch devices, without inflating desktop pointer UI. */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
 @keyframes overlay-in {
   from { opacity: 0; }
   to { opacity: 1; }

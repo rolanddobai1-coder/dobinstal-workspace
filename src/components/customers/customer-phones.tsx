@@ -47,7 +47,7 @@ export function CustomerPhones({
                 type="button"
                 disabled={pending}
                 onClick={() => startTransition(() => removeCustomerPhone(customerId, p.id))}
-                className="rounded-md p-1 text-muted-foreground hover:bg-danger-bg hover:text-danger"
+                className="touch-target flex items-center justify-center rounded-md p-1 text-muted-foreground hover:bg-danger-bg hover:text-danger"
               >
                 <Trash2 className="size-3.5" />
               </button>
