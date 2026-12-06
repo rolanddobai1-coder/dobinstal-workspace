@@ -9,7 +9,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
   await verifySession();
   const { id } = await params;
 
-  const [customer, customerStatuses, projectStatuses, acquisitionSources, workCategories, siteVisitTypes, paymentMethods, units, taskPriorities] =
+  const [customer, customerStatuses, projectStatuses, acquisitionSources, workCategories, siteVisitTypes, paymentMethods, units, taskPriorities, companySettings] =
     await Promise.all([
       prisma.customer.findUnique({
         where: { id },
@@ -47,6 +47,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
       getOptions(ConfigOptionType.PAYMENT_METHOD),
       getOptions(ConfigOptionType.UNIT),
       getOptions(ConfigOptionType.TASK_PRIORITY),
+      prisma.companySettings.findUnique({ where: { id: "singleton" } }),
     ]);
 
   if (!customer) notFound();
@@ -62,6 +63,7 @@ export default async function CustomerDetailPage({ params }: PageProps<"/custome
       paymentMethods={paymentMethods}
       units={units}
       taskPriorities={taskPriorities}
+      defaultVatRate={Number(companySettings?.defaultVatRate ?? 19)}
     />
   );
 }

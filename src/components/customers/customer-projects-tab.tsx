@@ -13,6 +13,7 @@ export function CustomerProjectsTab({
   siteVisitTypes,
   paymentMethods,
   units,
+  defaultVatRate,
 }: {
   customer: CustomerWithDetails;
   projectStatuses: ConfigOption[];
@@ -20,6 +21,7 @@ export function CustomerProjectsTab({
   siteVisitTypes: ConfigOption[];
   paymentMethods: ConfigOption[];
   units: ConfigOption[];
+  defaultVatRate: number;
 }) {
   const searchParams = useSearchParams();
   const highlighted = searchParams.get("project");
@@ -46,6 +48,7 @@ export function CustomerProjectsTab({
           siteVisitTypes={siteVisitTypes}
           paymentMethods={paymentMethods}
           units={units}
+          defaultVatRate={defaultVatRate}
         />
       ))}
     </div>

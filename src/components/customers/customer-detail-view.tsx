@@ -25,6 +25,7 @@ export function CustomerDetailView({
   paymentMethods,
   units,
   taskPriorities,
+  defaultVatRate,
 }: {
   customer: CustomerWithDetails;
   customerStatuses: ConfigOption[];
@@ -35,6 +36,7 @@ export function CustomerDetailView({
   paymentMethods: ConfigOption[];
   units: ConfigOption[];
   taskPriorities: ConfigOption[];
+  defaultVatRate: number;
 }) {
   const searchParams = useSearchParams();
   const [tab, setTab] = useState(searchParams.get("project") ? "projects" : "overview");
@@ -131,6 +133,7 @@ export function CustomerDetailView({
             siteVisitTypes={siteVisitTypes}
             paymentMethods={paymentMethods}
             units={units}
+            defaultVatRate={defaultVatRate}
           />
         </TabsContent>
 

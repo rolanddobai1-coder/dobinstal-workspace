@@ -135,3 +135,24 @@ body {
 .dlg-overlay[data-state="closed"] { animation: overlay-out 150ms ease-in; }
 .dlg-content[data-state="open"] { animation: content-in 150ms ease-out; }
 .dlg-content[data-state="closed"] { animation: content-out 120ms ease-in; }
+
+@keyframes sheet-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes sheet-out-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes sheet-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes sheet-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+.sheet-content-left[data-state="open"] { animation: sheet-in-left 180ms ease-out; }
+.sheet-content-left[data-state="closed"] { animation: sheet-out-left 150ms ease-in; }
+.sheet-content-right[data-state="open"] { animation: sheet-in-right 180ms ease-out; }
+.sheet-content-right[data-state="closed"] { animation: sheet-out-right 150ms ease-in; }

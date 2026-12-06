@@ -4,10 +4,10 @@ const nextConfig: NextConfig = {
   /* This app is an authenticated internal tool — every page is per-user and
    * dynamic, so Cache Components (which requires Suspense boundaries around
    * all dynamic data access) has no upside here and just adds friction. */
-  // Default bottom-left position sits on top of the mobile bottom nav's
-  // leftmost tabs and intercepts taps during `next dev`; move it out of the way.
+  // Avoid the mobile topbar's search button (top-right) and the old
+  // bottom-nav's leftmost tabs (bottom-left, default) — bottom-right is clear.
   devIndicators: {
-    position: "top-right",
+    position: "bottom-right",
   },
   // Lets phones/tablets on the same Wi-Fi load dev assets when the dev
   // server is reached via the machine's LAN IP instead of localhost —

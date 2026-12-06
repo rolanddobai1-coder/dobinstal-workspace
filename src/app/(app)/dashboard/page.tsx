@@ -43,31 +43,6 @@ export default async function DashboardPage() {
         </Card>
       )}
 
-      {unpaidProjects.length > 0 && (
-        <Card className="border-warning/30 bg-warning-bg/40">
-          <CardHeader className="flex-row items-center gap-2 space-y-0 pb-2">
-            <Wallet className="size-4 text-warning" />
-            <CardTitle className="text-sm text-warning">
-              Kintlévőségek ({unpaidProjects.length} projekt)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-1.5 pt-0">
-            {unpaidProjects.slice(0, 5).map(({ project, balance }) => (
-              <Link
-                key={project.id}
-                href={`/customers/${project.customerId}?project=${project.id}`}
-                className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-surface/60"
-              >
-                <span className="truncate">
-                  {project.customer.name || project.customer.phone || "Ügyfél"} – {project.name}
-                </span>
-                <span className="font-semibold text-warning">{formatMoney(balance)}</span>
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
       <div className="flex flex-col gap-5">
         {grouped.length === 0 && (
           <Card>
@@ -97,6 +72,31 @@ export default async function DashboardPage() {
           </section>
         ))}
       </div>
+
+      {unpaidProjects.length > 0 && (
+        <Card className="border-warning/30 bg-warning-bg/40">
+          <CardHeader className="flex-row items-center gap-2 space-y-0 pb-2">
+            <Wallet className="size-4 text-warning" />
+            <CardTitle className="text-sm text-warning">
+              Kintlévőségek ({unpaidProjects.length} projekt)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-1.5 pt-0">
+            {unpaidProjects.slice(0, 5).map(({ project, balance }) => (
+              <Link
+                key={project.id}
+                href={`/customers/${project.customerId}?project=${project.id}`}
+                className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface/60"
+              >
+                <span className="min-w-0 truncate">
+                  {project.customer.name || project.customer.phone || "Ügyfél"} – {project.name}
+                </span>
+                <span className="shrink-0 font-semibold text-warning">{formatMoney(balance)}</span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

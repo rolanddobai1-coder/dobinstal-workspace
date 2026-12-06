@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { verifySession } from "@/lib/dal";
 import { computeProjectTotal } from "@/lib/pricing";
-import { formatMoney, formatDate } from "@/lib/utils";
+import { formatMoney, formatDate, cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -51,23 +51,23 @@ export default async function FinancesPage() {
         <p className="text-sm text-muted-foreground">Projektek pénzügyi áttekintése</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <Card>
-          <CardContent className="p-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Card className="min-w-0">
+          <CardContent className="min-w-0 p-4">
             <p className="text-xs text-muted-foreground">Összes projektérték</p>
-            <p className="text-xl font-semibold">{formatMoney(totals.total)}</p>
+            <p className="truncate text-lg font-semibold sm:text-xl">{formatMoney(totals.total)}</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card className="min-w-0">
+          <CardContent className="min-w-0 p-4">
             <p className="text-xs text-muted-foreground">Befizetve</p>
-            <p className="text-xl font-semibold text-success">{formatMoney(totals.paid)}</p>
+            <p className="truncate text-lg font-semibold text-success sm:text-xl">{formatMoney(totals.paid)}</p>
           </CardContent>
         </Card>
-        <Card className={totals.balance > 0.01 ? "border-warning/30 bg-warning-bg/40" : ""}>
-          <CardContent className="p-4">
+        <Card className={cn("min-w-0", totals.balance > 0.01 && "border-warning/30 bg-warning-bg/40")}>
+          <CardContent className="min-w-0 p-4">
             <p className="text-xs text-muted-foreground">Kintlévőség</p>
-            <p className="text-xl font-semibold text-warning">{formatMoney(totals.balance)}</p>
+            <p className="truncate text-lg font-semibold text-warning sm:text-xl">{formatMoney(totals.balance)}</p>
           </CardContent>
         </Card>
       </div>
@@ -84,15 +84,15 @@ export default async function FinancesPage() {
             <Link
               key={project.id}
               href={`/customers/${project.customerId}?project=${project.id}`}
-              className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-surface/60"
+              className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 hover:bg-surface/60"
             >
-              <div>
-                <p className="text-sm font-medium">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">
                   {project.customer.name || project.customer.phone || "Ügyfél"} – {project.name}
                 </p>
                 {project.status && <Badge variant="outline">{project.status.label}</Badge>}
               </div>
-              <span className="font-semibold text-warning">{formatMoney(balance)}</span>
+              <span className="shrink-0 font-semibold text-warning">{formatMoney(balance)}</span>
             </Link>
           ))}
         </CardContent>
@@ -110,15 +110,15 @@ export default async function FinancesPage() {
             <Link
               key={payment.id}
               href={`/customers/${project.customerId}?project=${project.id}`}
-              className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-surface/60"
+              className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 hover:bg-surface/60"
             >
-              <div>
-                <p className="text-sm font-medium">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">
                   {project.customer.name || project.customer.phone || "Ügyfél"} – {project.name}
                 </p>
                 <p className="text-xs text-muted-foreground">{formatDate(payment.paidAt)}</p>
               </div>
-              <span className="font-semibold">{formatMoney(payment.amount)}</span>
+              <span className="shrink-0 font-semibold">{formatMoney(payment.amount)}</span>
             </Link>
           ))}
         </CardContent>

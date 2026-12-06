@@ -68,7 +68,13 @@ export async function addMaterialItem(formData: FormData) {
   const purchasePrice = Number(formData.get("purchasePrice") ?? 0) || 0;
   const sellingPrice = Number(formData.get("sellingPrice") ?? 0) || 0;
   const discountPct = Number(formData.get("discountPct") ?? 0) || 0;
-  const vatRate = Number(formData.get("vatRate") ?? 19) || 19;
+  const vatRateRaw = formData.get("vatRate");
+  const vatRate =
+    vatRateRaw === null
+      ? Number(
+          (await prisma.companySettings.findUnique({ where: { id: "singleton" } }))?.defaultVatRate ?? 19
+        )
+      : Number(vatRateRaw) || 0;
   const isLabor = formData.get("isLabor") === "on";
   const note = (formData.get("note") as string) || null;
 

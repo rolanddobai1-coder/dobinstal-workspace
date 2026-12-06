@@ -29,9 +29,11 @@ function lineTotal(item: { quantity: unknown; sellingPrice: unknown; discountPct
 export function MaterialListEditor({
   list,
   units,
+  defaultVatRate,
 }: {
   list: MaterialListWithItems;
   units: ConfigOption[];
+  defaultVatRate: number;
 }) {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(true);
@@ -108,7 +110,13 @@ export function MaterialListEditor({
             ))}
           </div>
 
-          <NewItemRow materialListId={list.id} units={units} pending={pending} startTransition={startTransition} />
+          <NewItemRow
+            materialListId={list.id}
+            units={units}
+            defaultVatRate={defaultVatRate}
+            pending={pending}
+            startTransition={startTransition}
+          />
         </div>
       )}
     </div>
@@ -354,11 +362,13 @@ function ItemCard({
 function NewItemRow({
   materialListId,
   units,
+  defaultVatRate,
   pending,
   startTransition,
 }: {
   materialListId: string;
   units: ConfigOption[];
+  defaultVatRate: number;
   pending: boolean;
   startTransition: (fn: () => void) => void;
 }) {
@@ -368,7 +378,7 @@ function NewItemRow({
       className="flex flex-wrap items-center gap-2 rounded-lg bg-surface p-2"
     >
       <input type="hidden" name="materialListId" value={materialListId} />
-      <ProductPicker units={units} />
+      <ProductPicker units={units} defaultVatRate={defaultVatRate} />
       <Button type="submit" size="sm" variant="secondary" disabled={pending}>
         <Plus className="size-3.5" /> Hozzáadás
       </Button>

@@ -21,12 +21,14 @@ export function ProjectPanel({
   siteVisitTypes,
   paymentMethods,
   units,
+  defaultVatRate,
 }: {
   project: ProjectWithDetails;
   projectStatuses: ConfigOption[];
   siteVisitTypes: ConfigOption[];
   paymentMethods: ConfigOption[];
   units: ConfigOption[];
+  defaultVatRate: number;
 }) {
   const [tab, setTab] = useState("materials");
   const [pending, startTransition] = useTransition();
@@ -71,7 +73,7 @@ export function ProjectPanel({
         <TabsContent value="materials">
           <div className="flex flex-col gap-3">
             {project.materialLists.map((list) => (
-              <MaterialListEditor key={list.id} list={list} units={units} />
+              <MaterialListEditor key={list.id} list={list} units={units} defaultVatRate={defaultVatRate} />
             ))}
             <div className="flex gap-2">
               <Button

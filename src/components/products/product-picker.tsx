@@ -5,7 +5,13 @@ import { Input } from "@/components/ui/input";
 import { searchProducts } from "@/lib/actions/products";
 import type { ConfigOption, Product } from "@prisma/client";
 
-export function ProductPicker({ units }: { units: ConfigOption[] }) {
+export function ProductPicker({
+  units,
+  defaultVatRate = 19,
+}: {
+  units: ConfigOption[];
+  defaultVatRate?: number;
+}) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<(Product & { category: ConfigOption | null; unit: ConfigOption | null })[]>([]);
   const [selected, setSelected] = useState<Product | null>(null);
@@ -98,7 +104,7 @@ export function ProductPicker({ units }: { units: ConfigOption[] }) {
         className="h-9 w-28"
       />
       <input type="hidden" name="purchasePrice" value={selected ? Number(selected.purchasePrice) : 0} />
-      <input type="hidden" name="vatRate" value={selected ? Number(selected.vatRate) : 19} />
+      <input type="hidden" name="vatRate" value={selected ? Number(selected.vatRate) : defaultVatRate} />
     </div>
   );
 }
