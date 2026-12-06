@@ -1,0 +1,519 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-1.0.x", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Users & auth
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(ADMIN)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  activities     Activity[]
+  tasksCreated   Task[]          @relation("TaskCreatedBy")
+  notes          Note[]
+  activityLogs   ActivityLogEntry[]
+}
+
+// ---------------------------------------------------------------------------
+// Configurable options — the single extensibility backbone (section 22).
+// Every "list of choices" in the app (statuses, sources, categories, units,
+// priorities, site-visit types, payment methods, document categories...)
+// is a row here instead of a hardcoded enum, so Settings can add / rename /
+// reorder / disable them without touching code.
+// ---------------------------------------------------------------------------
+
+enum ConfigOptionType {
+  ACQUISITION_SOURCE
+  CUSTOMER_STATUS
+  PROJECT_STATUS
+  WORK_CATEGORY
+  TASK_PRIORITY
+  SITE_VISIT_TYPE
+  PAYMENT_METHOD
+  PRODUCT_CATEGORY
+  UNIT
+  DOCUMENT_CATEGORY
+  NOTE_TAG
+}
+
+model ConfigOption {
+  id          String           @id @default(cuid())
+  type        ConfigOptionType
+  key         String // stable slug, used by automation rules
+  label       String
+  color       String? // optional hex for badges
+  sortOrder   Int              @default(0)
+  isActive    Boolean          @default(true)
+  isDefault   Boolean          @default(false)
+  // extra data per type, e.g. { "price": 150 } for site visit types
+  metadata    Json?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  customersAsSource   Customer[] @relation("CustomerAcquisitionSource")
+  customersAsStatus   Customer[] @relation("CustomerStatus")
+  projectsAsStatus    Project[]  @relation("ProjectStatus")
+  projectWorkCats     ProjectWorkCategory[]
+  tasksAsPriority     Task[]     @relation("TaskPriority")
+  siteVisitsAsType    SiteVisit[] @relation("SiteVisitType")
+  paymentsAsMethod    Payment[]  @relation("PaymentMethod")
+  productsAsCategory  Product[]  @relation("ProductCategory")
+  productsAsUnit      Product[]  @relation("ProductUnit")
+  materialItemsAsUnit MaterialListItem[] @relation("MaterialItemUnit")
+  attachmentsAsCategory Attachment[] @relation("AttachmentCategory")
+  statusHistoryFrom   StatusHistoryEntry[] @relation("StatusFrom")
+  statusHistoryTo     StatusHistoryEntry[] @relation("StatusTo")
+
+  @@unique([type, key])
+  @@index([type, isActive, sortOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Customers
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id          String    @id @default(cuid())
+  name        String?
+  phone       String?
+  email       String?
+  location    String? // free text / address / maps link / coordinates
+  address     String?
+  internalNotes String?
+  customFields Json?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  acquisitionSourceId String?
+  acquisitionSource   ConfigOption? @relation("CustomerAcquisitionSource", fields: [acquisitionSourceId], references: [id])
+
+  statusId String?
+  status   ConfigOption? @relation("CustomerStatus", fields: [statusId], references: [id])
+
+  phones       CustomerPhone[]
+  projects     Project[]
+  tasks        Task[]
+  notes        Note[]
+  activities   Activity[]
+  attachments  Attachment[]
+  statusHistory StatusHistoryEntry[]
+
+  @@index([archivedAt])
+}
+
+model CustomerPhone {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String? // e.g. "mobile", "office"
+  number     String
+  createdAt  DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Projects (always nested in a customer)
+// ---------------------------------------------------------------------------
+
+model Project {
+  id          String    @id @default(cuid())
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  startDate   DateTime?
+  deadline    DateTime?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  statusId String?
+  status   ConfigOption? @relation("ProjectStatus", fields: [statusId], references: [id])
+
+  workCategories    ProjectWorkCategory[]
+  tasks             Task[]
+  siteVisits        SiteVisit[]
+  materialLists     MaterialList[]
+  payments          Payment[]
+  attachments       Attachment[]
+  notes             Note[]
+  activities        Activity[]
+  statusHistory     StatusHistoryEntry[]
+
+  @@index([customerId])
+  @@index([archivedAt])
+}
+
+model ProjectWorkCategory {
+  id        String       @id @default(cuid())
+  projectId String
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  optionId  String
+  option    ConfigOption @relation(fields: [optionId], references: [id])
+
+  @@unique([projectId, optionId])
+}
+
+// ---------------------------------------------------------------------------
+// Status history (customer + project)
+// ---------------------------------------------------------------------------
+
+enum StatusEntityType {
+  CUSTOMER
+  PROJECT
+}
+
+model StatusHistoryEntry {
+  id         String           @id @default(cuid())
+  entityType StatusEntityType
+  customerId String?
+  customer   Customer?        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  fromStatusId String?
+  fromStatus   ConfigOption? @relation("StatusFrom", fields: [fromStatusId], references: [id])
+  toStatusId   String?
+  toStatus     ConfigOption? @relation("StatusTo", fields: [toStatusId], references: [id])
+
+  note      String?
+  changedAt DateTime @default(now())
+
+  @@index([customerId])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Tasks & subtasks
+// ---------------------------------------------------------------------------
+
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  reminderAt  DateTime?
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  recurrence  String? // e.g. "daily" | "weekly" | null
+  automationKey String? // tags the originating automation rule, to resolve/avoid duplicates
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  priorityId String?
+  priority   ConfigOption? @relation("TaskPriority", fields: [priorityId], references: [id])
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdById String?
+  createdBy   User?   @relation("TaskCreatedBy", fields: [createdById], references: [id])
+
+  subtasks    Subtask[]
+  attachments Attachment[]
+  notes       Note[]
+
+  @@index([completed, dueDate])
+  @@index([customerId])
+  @@index([projectId])
+  @@index([automationKey])
+}
+
+model Subtask {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  title     String
+  completed Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Site visits / consultations
+// ---------------------------------------------------------------------------
+
+model SiteVisit {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  typeId      String?
+  type        ConfigOption? @relation("SiteVisitType", fields: [typeId], references: [id])
+  price       Decimal   @db.Decimal(12, 2) @default(0)
+  scheduledAt DateTime?
+  paid        Boolean   @default(false)
+  deductFromFinalPrice Boolean @default(false)
+  notes       String?
+  createdAt   DateTime  @default(now())
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Central product database
+// ---------------------------------------------------------------------------
+
+model Product {
+  id             String    @id @default(cuid())
+  name           String
+  manufacturer   String?
+  sku            String?
+  description    String?
+  dimensions     String?
+  purchasePrice  Decimal   @db.Decimal(12, 2) @default(0)
+  sellingPrice   Decimal   @db.Decimal(12, 2) @default(0)
+  vatRate        Decimal   @db.Decimal(5, 2) @default(19)
+  supplier       String?
+  imageUrl       String?
+  productUrl     String?
+  notes          String?
+  customAttributes Json?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  categoryId String?
+  category   ConfigOption? @relation("ProductCategory", fields: [categoryId], references: [id])
+  unitId     String?
+  unit       ConfigOption? @relation("ProductUnit", fields: [unitId], references: [id])
+
+  priceHistory   ProductPriceHistory[]
+  materialItems  MaterialListItem[]
+
+  @@index([name])
+  @@index([archivedAt])
+}
+
+model ProductPriceHistory {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  purchasePrice Decimal  @db.Decimal(12, 2)
+  sellingPrice  Decimal  @db.Decimal(12, 2)
+  changedAt     DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Material lists
+// ---------------------------------------------------------------------------
+
+model MaterialList {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items MaterialListItem[]
+
+  @@index([projectId])
+}
+
+model MaterialListItem {
+  id             String   @id @default(cuid())
+  materialListId String
+  materialList   MaterialList @relation(fields: [materialListId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product? @relation(fields: [productId], references: [id])
+  customName     String?
+  groupName      String?
+  quantity       Decimal  @db.Decimal(12, 3) @default(1)
+  unitId         String?
+  unit           ConfigOption? @relation("MaterialItemUnit", fields: [unitId], references: [id])
+  purchasePrice  Decimal  @db.Decimal(12, 2) @default(0)
+  sellingPrice   Decimal  @db.Decimal(12, 2) @default(0)
+  discountPct    Decimal  @db.Decimal(5, 2) @default(0)
+  vatRate        Decimal  @db.Decimal(5, 2) @default(19)
+  isLabor        Boolean  @default(false)
+  note           String?
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([materialListId])
+}
+
+// ---------------------------------------------------------------------------
+// Financials: payments
+// ---------------------------------------------------------------------------
+
+enum PaymentType {
+  ADVANCE
+  PARTIAL
+  FINAL
+}
+
+model Payment {
+  id            String      @id @default(cuid())
+  projectId     String
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  amount        Decimal     @db.Decimal(12, 2)
+  type          PaymentType @default(PARTIAL)
+  methodId      String?
+  method        ConfigOption? @relation("PaymentMethod", fields: [methodId], references: [id])
+  paidAt        DateTime    @default(now())
+  invoiceNumber String?
+  note          String?
+  createdAt     DateTime    @default(now())
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Attachments / documents / floor plans (polymorphic)
+// ---------------------------------------------------------------------------
+
+enum AttachmentOwnerType {
+  CUSTOMER
+  PROJECT
+  TASK
+  NOTE
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  ownerType  AttachmentOwnerType
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId     String?
+  task       Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  noteId     String?
+  note       Note?     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  categoryId String?
+  category   ConfigOption? @relation("AttachmentCategory", fields: [categoryId], references: [id])
+
+  isFloorPlan Boolean @default(false)
+  fileName    String
+  path        String // storage path under /uploads
+  mimeType    String
+  size        Int
+  createdAt   DateTime @default(now())
+
+  @@index([customerId])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Notes (typed now; `type` + `pages` keep room for handwritten notes later)
+// ---------------------------------------------------------------------------
+
+enum NoteType {
+  TYPED
+  HANDWRITTEN
+  MIXED
+}
+
+model Note {
+  id         String   @id @default(cuid())
+  type       NoteType @default(TYPED)
+  title      String?
+  content    String?
+  pages      Json? // reserved for handwritten/mixed notebook pages
+  tags       String[] @default([])
+  archivedAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId     String?
+  task       Task?     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  createdById String?
+  createdBy   User?   @relation(fields: [createdById], references: [id])
+
+  attachments Attachment[]
+
+  @@index([customerId])
+  @@index([projectId])
+  @@index([archivedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Communication history / activity timeline
+// ---------------------------------------------------------------------------
+
+enum ActivityType {
+  CALL
+  MEETING
+  SITE_VISIT
+  MESSAGE
+  NOTE
+  STATUS_CHANGE
+  QUOTE_SENT
+  CONTRACT_SIGNED
+  PAYMENT
+  OTHER
+}
+
+model Activity {
+  id         String       @id @default(cuid())
+  type       ActivityType
+  content    String
+  customerId String
+  customer   Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?       @relation(fields: [createdById], references: [id])
+  createdAt  DateTime     @default(now())
+
+  @@index([customerId])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Company settings (singleton) + generic activity log
+// ---------------------------------------------------------------------------
+
+model CompanySettings {
+  id              String  @id @default("singleton")
+  companyName     String  @default("Dobinstal")
+  logoUrl         String?
+  address         String?
+  phone           String?
+  email           String?
+  website         String?
+  taxId           String?
+  defaultVatRate  Decimal @db.Decimal(5, 2) @default(19)
+  currency        String  @default("RON")
+  locale          String  @default("hu")
+  quotationTerms  String?
+  updatedAt       DateTime @updatedAt
+}
+
+model ActivityLogEntry {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
