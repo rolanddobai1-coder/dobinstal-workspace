@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
   devIndicators: {
     position: "top-right",
   },
+  // Lets phones/tablets on the same Wi-Fi load dev assets when the dev
+  // server is reached via the machine's LAN IP instead of localhost —
+  // without this, Next.js rejects those requests and no client-side JS
+  // (dialogs, dropdowns, any onClick) runs on those devices at all.
+  allowedDevOrigins: ["192.168.100.199", "192.168.100.*"],
   turbopack: {
     rules: {
       "*.css": {
